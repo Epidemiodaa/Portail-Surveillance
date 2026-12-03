@@ -7,6 +7,12 @@
 <meta name="description" content="Portail d'accès aux applications de surveillance épidémiologique : notification des cas et surveillance communautaire.">
 <meta name="theme-color" content="#0a4636">
 <link rel="icon" href="assets/favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Surveillance">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root{
     --bg:#f3f7f5; --surface:#ffffff; --text:#13261f; --muted:#52665e; --border:#dbe6e1;
@@ -52,6 +58,14 @@
   .btn{margin-top:6px;display:inline-flex;align-items:center;gap:8px;padding:11px 22px;border-radius:999px;background:var(--accent);color:#fff;font-weight:600;font-size:.95rem;transition:gap .2s}
   .card:hover .btn{gap:14px}
   footer{text-align:center;color:var(--muted);font-size:.85rem;padding:10px 20px calc(36px + env(safe-area-inset-bottom,0px))}
+  .install{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translate(-50%,160%);width:min(520px,calc(100% - 24px));z-index:20;display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.28);transition:transform .45s cubic-bezier(.2,.9,.3,1)}
+  .install.show{transform:translate(-50%,0)}
+  .install img{width:44px;height:44px;border-radius:10px;flex:none}
+  .install .txt{flex:1;font-size:.9rem;line-height:1.35}
+  .install .txt b{display:block;font-size:.98rem}
+  .install button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:9px 16px;font-weight:600}
+  .install .go{background:var(--green2);color:#fff}
+  .install .no{background:transparent;color:var(--muted);padding:9px 10px}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.pulse path{stroke-dashoffset:0}}
 </style>
 </head>
@@ -98,5 +112,46 @@
 </main>
 
 <footer>Surveillance épidémiologique · Bénin</footer>
+
+<div class="install" id="install" role="dialog" aria-live="polite" aria-label="Installer l'application">
+  <img src="assets/icon-192.png" alt="">
+  <div class="txt"><b>Installer le portail</b><span id="installMsg">Accédez-y en un clic depuis votre écran d'accueil.</span></div>
+  <button class="go" id="installGo" type="button">Installer</button>
+  <button class="no" id="installNo" type="button" aria-label="Fermer">✕</button>
+</div>
+
+<script>
+(function(){
+  var box=document.getElementById('install'), go=document.getElementById('installGo'),
+      no=document.getElementById('installNo'), msg=document.getElementById('installMsg');
+  var deferred=null;
+  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  var standalone=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+  }
+  function show(){ if(standalone||get('installDismissed')==='1')return; setTimeout(function(){box.classList.add('show')},1200); }
+  function hide(){ box.classList.remove('show'); }
+
+  // Android / ordinateur (Chrome, Edge) : le navigateur propose l'installation
+  window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); deferred=e; show(); });
+  go.addEventListener('click',function(){
+    if(deferred){ deferred.prompt(); deferred.userChoice.finally(function(){deferred=null;hide();}); }
+    else hide();
+  });
+  no.addEventListener('click',function(){ set('installDismissed','1'); hide(); });
+  window.addEventListener('appinstalled',hide);
+
+  // iPhone / iPad (Safari) : pas d'installation automatique, on explique le geste
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)&&!window.MSStream;
+  if(ios&&!standalone){
+    msg.textContent="Touchez le bouton Partager, puis « Sur l'écran d'accueil ».";
+    go.textContent='OK';
+    show();
+  }
+})();
+</script>
 </body>
 </html>
